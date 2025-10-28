@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>GPS Tracker Map</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        html, body, #map { height: 100%; margin: 0; padding: 0; }
+        button { margin-top: 4px; display: block; width: 100%; }
+    </style>
+</head>
+<body>
+<div id="map"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    window.centerOnUser = function(lat, lon) {
+    map.setView([lat, lon], 16);
+    L.marker([lat, lon], { title: "Moja lokacija" }).addTo(map)
+        .bindPopup("Moja lokacija<br>Lat: " + lat + "<br>Lon: " + lon)
+        .openPopup();
+}
+    var map = L.map('map').setView([43.321, 21.895], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    function addEditableMarker(lat, lon, name) {
+        map.setView([lat, lon], 16);
+        var marker = L.marker([lat, lon]).addTo(map);
+        marker.bindPopup(
+            `<b>${name}</b><br>Lat: ${lat}<br>Lon: ${lon}<br>
+            <button onclick="window.editMarker(${lat}, ${lon})">Izmeni</button>
+            <button onclick="window.deleteMarker(${lat}, ${lon})">Obriši</button>`
+        );
+    }
+
+    window.editMarker = function(lat, lon) {
+        if (window.AndroidInterface) {
+            window.AndroidInterface.requestRename(lat, lon);
+        }
+    }
+
+    window.updateMarker = function(lat, lon, newName) {
+        map.eachLayer(function(layer) {
+            if (layer instanceof L.Marker) {
+                var pos = layer.getLatLng();
+                if (pos.lat === lat && pos.lng === lon) {
+                    layer.bindPopup(
+                        `<b>${newName}</b><br>Lat: ${lat}<br>Lon: ${lon}<br>
+                        <button onclick="window.editMarker(${lat}, ${lon})">Izmeni</button>
+                        <button onclick="window.deleteMarker(${lat}, ${lon})">Obriši</button>`
+                    ).openPopup();
+                }
+            }
+        });
+    }
+
+    window.deleteMarker = function(lat, lon) {
+        map.eachLayer(function(layer) {
+            if (layer instanceof L.Marker) {
+                var pos = layer.getLatLng();
+                if (pos.lat === lat && pos.lng === lon) {
+                    map.removeLayer(layer);
+                }
+            }
+        });
+        if (window.AndroidInterface) {
+            window.AndroidInterface.deletePoint(lat, lon);
+        }
+    }
+
+    map.on('click', function(e) {
+        var lat = e.latlng.lat;
+        var lon = e.latlng.lng;
+        if (window.AndroidInterface) {
+            window.AndroidInterface.requestPointName(lat, lon);
+        }
+    });
+</script>
+</body>
+</html>
